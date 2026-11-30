@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 380" width="880" height="380" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>WARM and COLD over one session</title>
+  <style>
+    .bg { fill: #ffffff; stroke: #d0d7de; }
+    .t { fill: #1f2328; }
+    .m { fill: #59636e; }
+    .grid { stroke: #d0d7de; }
+    .warmband { fill: #dafbe1; stroke: #1a7f37; }
+    .coldband { fill: #ddf4ff; stroke: #0969da; }
+    .warmtxt { fill: #1a7f37; }
+    .coldtxt { fill: #0969da; }
+    .warmbar { fill: #2da44e; }
+    .coldbar { fill: #0969da; }
+    .dot { fill: #ffffff; stroke: #1f2328; }
+    .bracket { stroke: #59636e; fill: none; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0d1117; stroke: #30363d; }
+      .t { fill: #e6edf3; }
+      .m { fill: #9198a1; }
+      .grid { stroke: #30363d; }
+      .warmband { fill: #12261e; stroke: #3fb950; }
+      .coldband { fill: #0c2d4f; stroke: #4493f8; }
+      .warmtxt { fill: #3fb950; }
+      .coldtxt { fill: #4493f8; }
+      .warmbar { fill: #3fb950; }
+      .coldbar { fill: #4493f8; }
+      .dot { fill: #0d1117; stroke: #e6edf3; }
+      .bracket { stroke: #9198a1; }
+    }
+  </style>
+
+  <rect class="bg" x="0.5" y="0.5" width="879" height="379" rx="10"/>
+
+  <text class="t" x="30" y="32" font-size="17" font-weight="600">WARM and COLD over one session</text>
+  <text class="m" x="30" y="52" font-size="13">Every request (●) restarts the 60-minute timer. Bars show what each message costs in input tokens.</text>
+
+  <!-- state band: x(t) = 60 + 3.5 * t (t in minutes) -->
+  <rect class="warmband" x="60" y="70" width="385" height="28" rx="4"/>
+  <rect class="coldband" x="445" y="70" width="210" height="28"/>
+  <rect class="warmband" x="655" y="70" width="175" height="28" rx="4"/>
+  <text class="warmtxt" x="300" y="89" font-size="13" font-weight="700" text-anchor="middle">WARM</text>
+  <text class="coldtxt" x="550" y="89" font-size="13" font-weight="700" text-anchor="middle">COLD</text>
+  <text class="warmtxt" x="770" y="89" font-size="13" font-weight="700" text-anchor="middle">WARM</text>
+
+  <!-- request markers -->
+  <circle class="dot" cx="60" cy="84" r="5" stroke-width="2"/>
+  <circle class="dot" cx="95" cy="84" r="5" stroke-width="2"/>
+  <circle class="dot" cx="147.5" cy="84" r="5" stroke-width="2"/>
+  <circle class="dot" cx="235" cy="84" r="5" stroke-width="2"/>
+  <circle class="dot" cx="655" cy="84" r="5" stroke-width="2"/>
+  <circle class="dot" cx="707.5" cy="84" r="5" stroke-width="2"/>
+
+  <!-- 60 min bracket -->
+  <path class="bracket" d="M235 106 v6 H445 v-6" stroke-width="1.5"/>
+  <text class="m" x="340" y="128" font-size="12" text-anchor="middle">60 min after the last request → expires</text>
+  <path class="bracket" d="M445 106 v6 H655 v-6" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <text class="m" x="550" y="128" font-size="12" text-anchor="middle">idle, nothing sent</text>
+
+  <!-- bars: baseline y=300, 1k tokens = 1.04 px -->
+  <rect class="coldbar" x="51" y="217" width="18" height="83" rx="2"/>
+  <rect class="warmbar" x="86" y="290" width="18" height="10" rx="2"/>
+  <rect class="warmbar" x="138.5" y="289" width="18" height="11" rx="2"/>
+  <rect class="warmbar" x="226" y="287" width="18" height="13" rx="2"/>
+  <rect class="coldbar" x="646" y="190" width="18" height="110" rx="2"/>
+  <rect class="warmbar" x="698.5" y="288" width="18" height="12" rx="2"/>
+
+  <text class="t" x="60" y="211" font-size="12" font-weight="600" text-anchor="middle">80k</text>
+  <text class="t" x="95" y="284" font-size="12" font-weight="600" text-anchor="middle">10k</text>
+  <text class="t" x="147.5" y="283" font-size="12" font-weight="600" text-anchor="middle">10k</text>
+  <text class="t" x="235" y="281" font-size="12" font-weight="600" text-anchor="middle">13k</text>
+  <text class="t" x="655" y="184" font-size="12" font-weight="600" text-anchor="middle">106k</text>
+  <text class="t" x="707.5" y="282" font-size="12" font-weight="600" text-anchor="middle">11k</text>
+
+  <!-- annotations -->
+  <text class="coldtxt" x="80" y="226" font-size="12" font-weight="600">First message is always COLD:</text>
+  <text class="m" x="80" y="242" font-size="12">40k conversation written to the cache</text>
+  <text class="warmtxt" x="270" y="262" font-size="12" font-weight="600">WARM turns: ~10k each</text>
+  <text class="m" x="270" y="278" font-size="12">old part read cheaply, only the new part written</text>
+  <text class="coldtxt" x="460" y="200" font-size="12" font-weight="600" text-anchor="start">After COLD: ~10× a WARM turn</text>
+  <text class="m" x="460" y="216" font-size="12">the whole 53k conversation is</text>
+  <text class="m" x="460" y="232" font-size="12">written to the cache again</text>
+
+  <!-- time axis -->
+  <line class="grid" x1="40" y1="300.5" x2="840" y2="300.5" stroke-width="1"/>
+  <g class="m" font-size="11" text-anchor="middle">
+    <text x="60" y="316">0</text>
+    <text x="165" y="316">30m</text>
+    <text x="270" y="316">1h</text>
+    <text x="375" y="316">1h30</text>
+    <text x="480" y="316">2h</text>
+    <text x="585" y="316">2h30</text>
+    <text x="690" y="316">3h</text>
+    <text x="795" y="316">3h30</text>
+  </g>
+
+  <text class="m" x="30" y="346" font-size="12">Bar = input cost of the message in normal-price tokens. Cache read costs 0.1×, cache write 2× (60-minute cache).</text>
+  <text class="m" x="30" y="364" font-size="12">Example numbers: the conversation grows by ~3k tokens per turn. Output tokens cost the same either way.</text>
+</svg>

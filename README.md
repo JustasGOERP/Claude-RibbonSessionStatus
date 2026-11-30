@@ -62,10 +62,16 @@ Each time Claude replies, the whole conversation so far (system prompt, tools, m
 - The cache has a lifetime (TTL). Every request that reads it resets the timer. In this setup the TTL is **60 minutes**. It drops to **5 minutes** when you're in usage overage.
 - If no request is sent within the TTL, the cache expires. The next message has to process the whole conversation again at full cost. In a long session that's a noticeably bigger chunk of your limits.
 
+![One message in a 100k-token conversation: about 14k when WARM, about 200k when COLD](docs/cache-cost.svg)
+
+Reading from the cache costs 0.1× the normal input price. Writing to it costs 2× with the 60-minute cache (1.25× with the 5-minute one). When WARM, only the new part of the conversation is written. When COLD, all of it is written again.
+
 ### WARM and COLD
 
 - **WARM**: the last request to the model was less than 60 minutes ago, so the next message will reuse the cache. The countdown shows how long you have.
 - **COLD**: more than 60 minutes have passed, so the next message rebuilds the cache from scratch.
+
+![Timeline of one session: WARM turns cost about 10k each, the first message after a 2-hour break costs about 106k](docs/cache-timeline.svg)
 
 The ribbon restarts the timer on every request the main conversation sends to the model. Subagent requests don't count, because they have their own cache. `/clear` and compaction start a new conversation, so they set the cache to COLD.
 
