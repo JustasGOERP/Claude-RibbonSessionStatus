@@ -1,5 +1,5 @@
 // usage-band: a personal mod. One line above the prompt:
-//   7D 62% left · 3d 4h   5H 80% left · 2h 10m   Cache WARM 41m
+//   7D ██████░░░░ 62% left · 3d 4h   5H ████████░░ 80% left · 2h 10m   Cache WARM 41m
 // It only reads Claude Code's own figures ($.session.usage) and the clock.
 // No network, no files, no processes, no model calls.
 import { atom, read, update } from 'claude-code'
@@ -11,6 +11,8 @@ import type { LastAt } from '../types'
 const TTL_MIN = 60
 /** Redraw every 30 s so countdowns and the warm/cold flip stay current. */
 const TICK_MS = 30_000
+/** Width of each usage bar, in cells (one cell = 10%). */
+const BAR_CELLS = 10
 
 const lastAt = atom({ plugin: 'usage-band', key: 'lastAt' } as const, 0 as LastAt)
 
@@ -57,9 +59,13 @@ export const register: Register = on => {
     const parts = windows.map(w => {
       const left = Math.max(0, Math.round((100 - w.percentUsed) * 10) / 10)
       const reset = w.resetsAt ? Date.parse(w.resetsAt) - now : NaN
+      const filled = Math.round((left / 100) * BAR_CELLS)
+      const color = left < 15 ? 'red' : left < 50 ? 'yellow' : 'green'
       return (
         <Text key={w.kind}>
           <Text bold>{NAMES[w.kind] ?? w.kind} </Text>
+          <Text color={color}>{'█'.repeat(filled)}</Text>
+          <Text dimColor>{'░'.repeat(BAR_CELLS - filled)}</Text>{' '}
           <Text color={left < 15 ? 'red' : undefined} bold={left < 15}>{left}% left</Text>
           {Number.isNaN(reset) ? '' : <Text dimColor> · {fmtLeft(reset)}</Text>}
           {'   '}
