@@ -101,7 +101,7 @@ export const register: Register = on => {
     if (e.props.hasSurvey) return next(e)
     const { Box, Text, Select } = $.ui.resolve(e)
     const now = await $.clock.now()
-    if (now - tagReadAt > 2000) {
+    if (now - tagReadAt > 2000) {  // tagReadAt may sit in the future right after a pick
       tagReadAt = now
       shownTag = splitTitle(await currentTitle($).catch(() => '')).icon
     }
@@ -143,8 +143,16 @@ export const register: Register = on => {
       } catch (err) {
         $.ui.toast(`Rename failed: ${String(err)}`)
       }
+      // Hold the picked value for a while: the transcript may not show the new title yet,
+      // and a read now would put the old tag back.
+      tagReadAt = (await $.clock.now()) + 5000
+      $.ui.invalidate('ui.render')
     }
-    const tagOptions = [{ value: NONE, label: '∅' }, ...TAGS.map(([icon, name]) => ({ value: icon, label: `${icon} ${name}` }))]
+    // Pad every label to the same width: the dropdown is as wide as its current label,
+    // so a short one (∅) would clip the names in the open list.
+    const labels: [string, string][] = [[NONE, '∅ none'], ...TAGS.map(([icon, name]): [string, string] => [icon, `${icon} ${name}`])]
+    const labelWidth = Math.max(...labels.map(([, l]) => l.length))
+    const tagOptions = labels.map(([value, l]) => ({ value, label: l.padEnd(labelWidth) }))
 
     return (
       // One Text for the status: on a narrow window it stays one line and is cut at the edge,
