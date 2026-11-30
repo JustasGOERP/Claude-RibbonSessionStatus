@@ -24,7 +24,7 @@ const TAGS: [string, string][] = [
   ['🚧', 'in progress'],
   ['⏳', 'waiting'],
   ['🔍', 'in review'],
-  ['🐛', 'bug'],
+  ['🐞', 'bug'],
   ['💡', 'idea'],
   ['🍕', 'break'],
   ['✅', 'done'],
@@ -54,6 +54,10 @@ const splitTitle = (title: string): { icon: string; rest: string } => {
   const t = title.trim()
   for (const [icon] of TAGS) {
     if (t.startsWith(icon)) return { icon, rest: t.slice(icon.length).trim() }
+  }
+  // Old icons no longer in TAGS: strip them so a re-tag replaces instead of stacking.
+  for (const old of ['🐛']) {
+    if (t.startsWith(old)) return { icon: NONE, rest: t.slice(old.length).trim() }
   }
   return { icon: NONE, rest: t }
 }
@@ -140,7 +144,7 @@ export const register: Register = on => {
         $.ui.toast(`Rename failed: ${String(err)}`)
       }
     }
-    const tagOptions = [{ value: NONE, label: '∅' }, ...TAGS.map(([icon]) => ({ value: icon, label: icon }))]
+    const tagOptions = [{ value: NONE, label: '∅' }, ...TAGS.map(([icon, name]) => ({ value: icon, label: `${icon} ${name}` }))]
 
     return (
       // One Text for the status: on a narrow window it stays one line and is cut at the edge,
