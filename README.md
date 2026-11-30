@@ -1,0 +1,72 @@
+# Ribbon: session status for Claude Code
+
+A small Claude Code mod (`usage-band`) that draws one line above the prompt with how much usage you have left and whether the prompt cache is warm.
+
+![The ribbon above the Claude Code prompt](docs/ribbon.png)
+
+It only reads Claude Code's own usage figures and the clock. It makes no network calls, reads no files, starts no processes and makes no model calls. It redraws every 30 seconds.
+
+## What it shows
+
+```
+7D ██████████ 97% left · 6d 8h   5H ████████░░ 84% left · 4h 6m   Cache WARM 60m
+```
+
+| Part | Meaning |
+| --- | --- |
+| **7D** | Your 7-day usage limit. |
+| **5H** | Your 5-hour usage limit. |
+| Bar | What's left of that limit, 10 cells, one per 10%. Green from 50% left, yellow below 50%, red below 15%. |
+| `97% left` | The exact percentage left. It turns red and bold below 15%. |
+| `· 6d 8h` | Time until that limit resets. |
+| **Cache WARM 60m** | The prompt cache is still alive. The number is the minutes left before it expires. |
+| **Cache COLD idle 2h 5m** | The cache has expired. The number is how long since the last request to the model. |
+| `Cache: no request yet` | No request has been sent in this session yet. |
+| `Usage: waiting for first reply` | Claude Code hasn't reported usage figures yet. |
+
+If a spend limit applies, it shows as **SPEND** in the same format.
+
+On a narrow window the line stays on one row and is cut off at the right edge, so Cache disappears first, then 5H.
+
+## How the prompt cache works
+
+Each time Claude replies, the whole conversation so far (system prompt, tools, messages, file contents) is sent to the model again. To avoid processing all of that from scratch every time, the API keeps a **prompt cache**: the start of the conversation that was already processed is stored for a while and reused on the next request.
+
+- A request that reuses the cache is faster, and the cached part is much cheaper, so it uses up less of your 5H and 7D limits.
+- The cache has a lifetime (TTL). Every request that reads it resets the timer. In this setup the TTL is **60 minutes**. It drops to **5 minutes** when you're in usage overage.
+- If no request is sent within the TTL, the cache expires. The next message has to process the whole conversation again at full cost. In a long session that's a noticeably bigger chunk of your limits.
+
+### WARM and COLD
+
+- **WARM**: the last request to the model was less than 60 minutes ago, so the next message will reuse the cache. The countdown shows how long you have.
+- **COLD**: more than 60 minutes have passed, so the next message rebuilds the cache from scratch.
+
+The ribbon restarts the timer on every request the main conversation sends to the model. Subagent requests don't count, because they have their own cache. `/clear` and compaction start a new conversation, so they set the cache to COLD.
+
+**In practice:** if a long session shows WARM with only a few minutes left and you plan to continue, sending a message now keeps the cache alive. If it's already COLD and the conversation is long, consider `/compact` or a fresh session rather than paying to reload all of it.
+
+The WARM/COLD status is an estimate from the clock. The ribbon doesn't ask the API whether the cache is actually still there.
+
+## Install
+
+Claude Code loads the mod from a plugin folder. Point it at this repository, for example in `~/.claude/settings.json`:
+
+```json
+{
+  "env": {
+    "CLAUDE_CODE_PLUGIN_DIRS": "C:\\path\\to\\Claude-RibbonSessionStatus"
+  }
+}
+```
+
+or start a session with `claude --plugin-dir <path to this folder>`. Start a new session after changing it.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `hooks/register.tsx` | The mod: draws the ribbon and tracks the last model request. |
+| `hooks/hooks.json` | Tells Claude Code which module to load. |
+| `.claude-plugin/plugin.json` | Name, version and description. |
+| `types/index.d.ts` | Type of the state the mod keeps (time of the last request). |
+| `tsconfig.json` | Extends the typings Claude Code writes into `.claude-plugin/types/` (not committed). |
