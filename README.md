@@ -9,7 +9,7 @@ It reads Claude Code's own usage figures, the clock, and the end of the current 
 ## What it shows
 
 ```
-7D █████████░ 92% left · 6d 1h   5H ██████░░░░ 62% left · 2h 33m   Cache WARM 60m   [🐛 ▾]
+7D █████████░ 92% left · 6d 1h   5H ██████░░░░ 62% left · 2h 33m   Cache WARM 60m   [🐞 ▾]
 ```
 
 | Part | Meaning |
@@ -23,7 +23,7 @@ It reads Claude Code's own usage figures, the clock, and the end of the current 
 | **Cache COLD idle 2h 5m** | The cache has expired. The number is how long since the last request to the model. |
 | `Cache: no request yet` | No request has been sent in this session yet. |
 | `Usage: waiting for first reply` | Claude Code hasn't reported usage figures yet. |
-| **[🐛 ▾]** | The session tag dropdown, always at the right end. It shows the current tag, or `∅` when there is none. See [Session tags](#session-tags). |
+| **[🐞 ▾]** | The session tag dropdown, always at the right end. It shows the current tag, or `∅` when there is none. See [Session tags](#session-tags). |
 
 If a spend limit applies, it shows as **SPEND** in the same format.
 
@@ -31,7 +31,7 @@ On a narrow window the line stays on one row and is cut off at the right edge, s
 
 ## Session tags
 
-The dropdown at the right end puts an emoji at the start of the session name, so you can see the state of each session in the sidebar.
+The dropdown at the right end puts an emoji at the start of the session name, so you can see the state of each session in the sidebar. Each option in the list shows the icon and its name (for example `🐞 bug`).
 
 | Icon | Meaning |
 | --- | --- |
@@ -40,7 +40,7 @@ The dropdown at the right end puts an emoji at the start of the session name, so
 | 🚧 | in progress |
 | ⏳ | waiting |
 | 🔍 | in review |
-| 🐛 | bug |
+| 🐞 | bug |
 | 💡 | idea |
 | 🍕 | break |
 | ✅ | done |
@@ -48,7 +48,7 @@ The dropdown at the right end puts an emoji at the start of the session name, so
 | `∅` | no tag |
 
 - Picking an icon renames the session to `<icon> <name>` with the same command as `/rename`.
-- Picking another icon replaces the old one. The name never gets two tags.
+- Picking another icon replaces the old one, including the old 🐛 bug tag. The name never gets two tags.
 - `∅` removes the tag and keeps the rest of the name.
 - A session that has no name yet is renamed to just the icon.
 - The dropdown reads the current name from the end of the session transcript, so a rename made elsewhere shows at the next redraw (at most 30 seconds).
