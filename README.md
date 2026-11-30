@@ -1,17 +1,15 @@
 # Ribbon: session status for Claude Code
 
-A small Claude Code mod (`usage-band`) that draws one line above the prompt with how much usage you have left and whether the prompt cache is warm.
+A small Claude Code mod (`usage-band`) that draws one line above the prompt with how much usage you have left, whether the prompt cache is warm, and a dropdown to tag the session with an emoji.
 
 ![The ribbon above the Claude Code prompt](docs/ribbon.png)
-
-At the right end there is a tag dropdown that puts an emoji at the start of the session name.
 
 It reads Claude Code's own usage figures, the clock, and the end of the current session's transcript (to find the session name). It makes no network calls, starts no processes and makes no model calls. It redraws every 30 seconds.
 
 ## What it shows
 
 ```
-7D ██████████ 97% left · 6d 8h   5H ████████░░ 84% left · 4h 6m   Cache WARM 60m        [🚧]
+7D █████████░ 92% left · 6d 1h   5H ██████░░░░ 62% left · 2h 33m   Cache WARM 60m   [🐛 ▾]
 ```
 
 | Part | Meaning |
@@ -25,12 +23,36 @@ It reads Claude Code's own usage figures, the clock, and the end of the current 
 | **Cache COLD idle 2h 5m** | The cache has expired. The number is how long since the last request to the model. |
 | `Cache: no request yet` | No request has been sent in this session yet. |
 | `Usage: waiting for first reply` | Claude Code hasn't reported usage figures yet. |
-
-| **Tag dropdown** | Picks an icon (⭐ 🔥 🚧 ⏳ 🔍 🐛 💡 🍕 ✅ ❌) and renames the session to `<icon> <name>`, replacing any tag icon already there. `∅` removes the icon. Edit `TAGS` in `hooks/register.tsx` to change the list. |
+| **[🐛 ▾]** | The session tag dropdown, always at the right end. It shows the current tag, or `∅` when there is none. See [Session tags](#session-tags). |
 
 If a spend limit applies, it shows as **SPEND** in the same format.
 
 On a narrow window the line stays on one row and is cut off at the right edge, so Cache disappears first, then 5H. The tag dropdown stays at the right end.
+
+## Session tags
+
+The dropdown at the right end puts an emoji at the start of the session name, so you can see the state of each session in the sidebar.
+
+| Icon | Meaning |
+| --- | --- |
+| ⭐ | important |
+| 🔥 | urgent |
+| 🚧 | in progress |
+| ⏳ | waiting |
+| 🔍 | in review |
+| 🐛 | bug |
+| 💡 | idea |
+| 🍕 | break |
+| ✅ | done |
+| ❌ | blocked |
+| `∅` | no tag |
+
+- Picking an icon renames the session to `<icon> <name>` with the same command as `/rename`.
+- Picking another icon replaces the old one. The name never gets two tags.
+- `∅` removes the tag and keeps the rest of the name.
+- A session that has no name yet is renamed to just the icon.
+- The dropdown reads the current name from the end of the session transcript, so a rename made elsewhere shows at the next redraw (at most 30 seconds).
+- To change the list, edit `TAGS` in `hooks/register.tsx`.
 
 ## How the prompt cache works
 
