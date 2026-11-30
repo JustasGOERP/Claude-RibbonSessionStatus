@@ -1,7 +1,8 @@
 // usage-band: a personal mod. One line above the prompt:
 //   7D ██████░░░░ 62% left · 3d 4h   5H ████████░░ 80% left · 2h 10m   Cache WARM 41m
-// It only reads Claude Code's own figures ($.session.usage) and the clock.
-// No network, no files, no processes, no model calls.
+// At the right end: a tag dropdown that puts an emoji at the start of the session name.
+// It reads Claude Code's own figures ($.session.usage), the clock, and the tail of this
+// session's transcript (for the current name). No network, no processes, no model calls.
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
@@ -16,6 +17,47 @@ const BAR_CELLS = 10
 
 const lastAt = atom({ plugin: 'usage-band', key: 'lastAt' } as const, 0 as LastAt)
 
+// Session tags for the dropdown: [icon, meaning]. Edit to add or change tags.
+const TAGS: [string, string][] = [
+  ['⭐', 'important'],
+  ['🔥', 'urgent'],
+  ['🚧', 'in progress'],
+  ['⏳', 'waiting'],
+  ['🔍', 'in review'],
+  ['🐛', 'bug'],
+  ['💡', 'idea'],
+  ['🍕', 'break'],
+  ['✅', 'done'],
+  ['❌', 'blocked'],
+]
+const NONE = '__none__'
+
+// Newest custom-title entry in the tail of the transcript, or ''.
+async function currentTitle($: any): Promise<string> {
+  const { transcriptPath } = await $.session.info()
+  if (!transcriptPath) return ''
+  const { size } = await $.fs.stat(transcriptPath)
+  const text: string = await $.fs.read(transcriptPath, { offset: Math.max(0, size - 4 * 1024 * 1024) })
+  const lines = text.split('\n')
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = lines[i]
+    if (!line?.includes('"custom-title"')) continue
+    try {
+      const row = JSON.parse(line)
+      if (row.type === 'custom-title' && typeof row.customTitle === 'string') return row.customTitle
+    } catch {}
+  }
+  return ''
+}
+
+const splitTitle = (title: string): { icon: string; rest: string } => {
+  const t = title.trim()
+  for (const [icon] of TAGS) {
+    if (t.startsWith(icon)) return { icon, rest: t.slice(icon.length).trim() }
+  }
+  return { icon: NONE, rest: t }
+}
+
 const NAMES: Record<string, string> = { seven_day: '7D', five_hour: '5H', spend_limit: 'SPEND' }
 const ORDER: Record<string, number> = { seven_day: 0, five_hour: 1 }
 
@@ -27,6 +69,9 @@ const fmtLeft = (ms: number): string => {
 }
 
 export const register: Register = on => {
+  let shownTag = NONE
+  let tagReadAt = 0
+
   on('session.start', async ($, e, next) => {
     $.clock.every(TICK_MS, () => $.ui.invalidate('ui.render'))
     return next(e)
@@ -50,8 +95,12 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey) return next(e)
-    const { Box, Text } = $.ui.resolve(e)
+    const { Box, Text, Select } = $.ui.resolve(e)
     const now = await $.clock.now()
+    if (now - tagReadAt > 2000) {
+      tagReadAt = now
+      shownTag = splitTitle(await currentTitle($).catch(() => '')).icon
+    }
     const { rateLimits } = await $.session.usage()
     const last = await read($, lastAt)
 
@@ -81,13 +130,31 @@ export const register: Register = on => {
         : <Text><Text bold>Cache </Text><Text color="cyan" bold>COLD</Text><Text dimColor> idle {fmtLeft(now - last)}</Text></Text>
     }
 
+    const pickTag = async (value: string) => {
+      const { rest } = splitTitle(await currentTitle($))
+      const title = value === NONE ? rest : rest ? `${value} ${rest}` : value
+      shownTag = value
+      try {
+        if (title) await $.command.run({ command: 'rename', args: title })
+      } catch (err) {
+        $.ui.toast(`Rename failed: ${String(err)}`)
+      }
+    }
+    const tagOptions = [{ value: NONE, label: '∅' }, ...TAGS.map(([icon]) => ({ value: icon, label: icon }))]
+
     return (
-      // One Text for the whole row: on a narrow window it stays one line and is cut at the edge.
-      <Box flexDirection="row" paddingX={1} overflow="hidden">
-        <Text wrap="clip">
-          {parts.length ? parts : <Text dimColor>Usage: waiting for first reply   </Text>}
-          {cache}
-        </Text>
+      // One Text for the status: on a narrow window it stays one line and is cut at the edge,
+      // while the tag dropdown keeps its place at the right end.
+      <Box flexDirection="row" paddingX={1}>
+        <Box flexGrow={1} flexShrink={1} overflow="hidden">
+          <Text wrap="clip">
+            {parts.length ? parts : <Text dimColor>Usage: waiting for first reply   </Text>}
+            {cache}
+          </Text>
+        </Box>
+        <Box flexShrink={0} paddingLeft={1}>
+          <Select key="tag" options={tagOptions} value={shownTag} onSelect={pickTag} />
+        </Box>
       </Box>
     )
   })

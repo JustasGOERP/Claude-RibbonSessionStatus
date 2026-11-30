@@ -4,12 +4,14 @@ A small Claude Code mod (`usage-band`) that draws one line above the prompt with
 
 ![The ribbon above the Claude Code prompt](docs/ribbon.png)
 
-It only reads Claude Code's own usage figures and the clock. It makes no network calls, reads no files, starts no processes and makes no model calls. It redraws every 30 seconds.
+At the right end there is a tag dropdown that puts an emoji at the start of the session name.
+
+It reads Claude Code's own usage figures, the clock, and the end of the current session's transcript (to find the session name). It makes no network calls, starts no processes and makes no model calls. It redraws every 30 seconds.
 
 ## What it shows
 
 ```
-7D ██████████ 97% left · 6d 8h   5H ████████░░ 84% left · 4h 6m   Cache WARM 60m
+7D ██████████ 97% left · 6d 8h   5H ████████░░ 84% left · 4h 6m   Cache WARM 60m        [🚧]
 ```
 
 | Part | Meaning |
@@ -24,9 +26,11 @@ It only reads Claude Code's own usage figures and the clock. It makes no network
 | `Cache: no request yet` | No request has been sent in this session yet. |
 | `Usage: waiting for first reply` | Claude Code hasn't reported usage figures yet. |
 
+| **Tag dropdown** | Picks an icon (⭐ 🔥 🚧 ⏳ 🔍 🐛 💡 🍕 ✅ ❌) and renames the session to `<icon> <name>`, replacing any tag icon already there. `∅` removes the icon. Edit `TAGS` in `hooks/register.tsx` to change the list. |
+
 If a spend limit applies, it shows as **SPEND** in the same format.
 
-On a narrow window the line stays on one row and is cut off at the right edge, so Cache disappears first, then 5H.
+On a narrow window the line stays on one row and is cut off at the right edge, so Cache disappears first, then 5H. The tag dropdown stays at the right end.
 
 ## How the prompt cache works
 
@@ -65,7 +69,7 @@ or start a session with `claude --plugin-dir <path to this folder>`. Start a new
 
 | File | What it is |
 | --- | --- |
-| `hooks/register.tsx` | The mod: draws the ribbon and tracks the last model request. |
+| `hooks/register.tsx` | The mod: draws the ribbon, tracks the last model request, and renames the session from the tag dropdown. |
 | `hooks/hooks.json` | Tells Claude Code which module to load. |
 | `.claude-plugin/plugin.json` | Name, version and description. |
 | `types/index.d.ts` | Type of the state the mod keeps (time of the last request). |
