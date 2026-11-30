@@ -1,0 +1,6 @@
+{
+  "name": "usage-band",
+  "version": "0.1.0",
+  "description": "One line above the prompt: 7-day and 5-hour usage left, and whether the prompt cache is warm or cold.",
+  "types": "./types/index.d.ts"
+}
