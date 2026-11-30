@@ -1,6 +1,6 @@
 # Ribbon: session status for Claude Code
 
-A small Claude Code mod (`usage-band`) that draws one line above the prompt with how much usage you have left, whether the prompt cache is warm, and a dropdown to tag the session with an emoji.
+A small Claude Code mod (`usage-band`) that draws one line above the prompt with how much usage you have left, whether the prompt cache is warm, and a dropdown to tag the session with an emoji. While there are uncommitted changes, a button commits and pushes them.
 
 ![The ribbon above the Claude Code prompt](docs/ribbon.png)
 
@@ -23,11 +23,12 @@ It reads Claude Code's own usage figures, the clock, and the end of the current 
 | **Cache COLD idle 2h 5m** | The cache has expired. The number is how long since the last request to the model. |
 | `Cache: no request yet` | No request has been sent in this session yet. |
 | `Usage: waiting for first reply` | Claude Code hasn't reported usage figures yet. |
+| **[⬆ Push]** | Shown only while the session folder has uncommitted changes. See [Commit & push](#commit--push). |
 | **[🐞 ▾]** | The session tag dropdown, always at the right end. It shows the current tag, or `∅` when there is none. See [Session tags](#session-tags). |
 
 If a spend limit applies, it shows as **SPEND** in the same format.
 
-On a narrow window the line stays on one row and is cut off at the right edge, so Cache disappears first, then 5H. The tag dropdown stays at the right end.
+When the row gets tight (for example with the Push button and a long tag), the status gets shorter first: `90% left` becomes `90%`, then the bars shrink to 5 cells. If it still does not fit, the line is cut off at the right edge, so Cache disappears first, then 5H. The Push button and the tag dropdown stay at the right end.
 
 ## Session tags
 
@@ -53,6 +54,18 @@ The dropdown at the right end puts an emoji at the start of the session name, so
 - A session that has no name yet is renamed to just the icon.
 - The dropdown reads the current name from the end of the session transcript, so a rename made elsewhere shows at the next redraw (at most 30 seconds).
 - To change the list, edit `TAGS` in `hooks/register.tsx`.
+
+## Commit & push
+
+While the session folder has uncommitted changes, a **⬆ Push** button shows left of the tag dropdown. It hides again when the folder is clean or is not a git repository.
+
+1. Press the button. A pane opens with the changed files. Each file shows its status on the right: **modified** (yellow), **new** or **added** (green), **deleted** (red), **renamed** (cyan), **conflict** (magenta).
+2. Type the commit message in the 4-line **Message** field (Shift+Enter for a new line). Press **⬆ Commit & push** below it, or Enter. Esc closes the pane without committing; the message you typed is kept for next time.
+3. The mod runs `git add -A`, `git commit -m "<message>"` and `git push`. A branch with no upstream is pushed with `git push -u origin HEAD`.
+4. A toast shows the result. If a step fails, the toast shows git's error.
+
+- The button checks `git status` at most every 3 seconds while the ribbon redraws (at least every 30 seconds).
+- Git runs with the repository's own hooks turned off (Claude Code runs plugin git commands that way), so pre-commit hooks do not run.
 
 ## How the prompt cache works
 
@@ -97,7 +110,7 @@ or start a session with `claude --plugin-dir <path to this folder>`. Start a new
 
 | File | What it is |
 | --- | --- |
-| `hooks/register.tsx` | The mod: draws the ribbon, tracks the last model request, and renames the session from the tag dropdown. |
+| `hooks/register.tsx` | The mod: draws the ribbon, tracks the last model request, renames the session from the tag dropdown, and commits and pushes from the Commit & push button. |
 | `hooks/hooks.json` | Tells Claude Code which module to load. |
 | `.claude-plugin/plugin.json` | Name, version and description. |
 | `types/index.d.ts` | Type of the state the mod keeps (time of the last request). |
