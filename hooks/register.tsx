@@ -82,9 +82,12 @@ export const register: Register = on => {
     }
 
     return (
-      <Box flexDirection="row" paddingX={1}>
-        {parts.length ? parts : <Text dimColor>Usage: waiting for first reply   </Text>}
-        {cache}
+      // One Text for the whole row: on a narrow window it stays one line and is cut at the edge.
+      <Box flexDirection="row" paddingX={1} overflow="hidden">
+        <Text wrap="clip">
+          {parts.length ? parts : <Text dimColor>Usage: waiting for first reply   </Text>}
+          {cache}
+        </Text>
       </Box>
     )
   })
